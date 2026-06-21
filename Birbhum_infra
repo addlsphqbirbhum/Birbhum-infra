@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Birbhum District Police — Development Projects Portal</title>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: #f0f2f5; }
+  button { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useRef } = React;
+
+// ============================================================
+//  GOOGLE APPS SCRIPT WEB APP URL
+// ============================================================
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOGCkbFQQy2cSGEwCNfF059dkLuHEgHffw7rD1zI0ZodT4W0wbxxEVX5Ygbm3XQjwT/exec";
+
+const MAX_VIDEO_MB = 50;
+const MAX_VIDEO_BYTES = MAX_VIDEO_MB * 1024 * 1024;
+
+const STG_GROUPS = [
+  { stg: "Suri Town STG", stations: ["Suri"] },
+  { stg: "Suri Highway STG", stations: [] },
+  { stg: "Md Bazar STG", stations: ["Md Bazar", "Mallarpur"] },
+  { stg: "Sainthia STG", stations: ["Sainthia", "Mayureswar"] },
+  { stg: "Bolpur STG", stations: ["Bolpur", "Santiniketan", "Panrui"] },
+  { stg: "Illambazar STG", stations: ["Illambazar"] },
+  { stg: "Labpur STG", stations: ["Labpur", "Nanoor", "Kirnahar"] },
+  { stg: "Dubrajpur STG", stations: ["Dubrajpur", "Khayrasole", "Kankartala", "Lokepur"] },
+  { stg: "Sadaipur STG", stations: ["Sadaipur", "Rajnagar", "Chandrapur"] },
+  { stg: "Rampurhat STG", stations: ["Rampurhat", "Tarapith", "Margram"] },
+  { stg: "Nalhati STG", stations: ["Nalhati", "Murarai", "Paikar"] },
+];
+
+const POLICE_STATIONS = [
+  { name: "Suri", circle: "Suri", subDiv: "Suri Sadar", stg: "Suri Town STG" },
+  { name: "Sadaipur", circle: "CI (A) Suri", subDiv: "Suri Sadar", stg: "Sadaipur STG" },
+  { name: "Rajnagar", circle: "Suri", subDiv: "Suri Sadar", stg: "Sadaipur STG" },
+  { name: "Khayrasole", circle: "CI (B) Dubrajpur", subDiv: "Suri Sadar", stg: "Dubrajpur STG" },
+  { name: "Md Bazar", circle: "CI (A) Suri", subDiv: "Suri Sadar", stg: "Md Bazar STG" },
+  { name: "Kankartala", circle: "CI (B) Dubrajpur", subDiv: "Suri Sadar", stg: "Dubrajpur STG" },
+  { name: "Illambazar", circle: "CI Bolpur", subDiv: "Bolpur", stg: "Illambazar STG" },
+  { name: "Panrui", circle: "CI Bolpur", subDiv: "Bolpur", stg: "Bolpur STG" },
+  { name: "Nalhati", circle: "CI Murarai", subDiv: "Rampurhat", stg: "Nalhati STG" },
+  { name: "Nanoor", circle: "CI Nanoor", subDiv: "Bolpur", stg: "Labpur STG" },
+  { name: "Bolpur", circle: "Bolpur", subDiv: "Bolpur", stg: "Bolpur STG" },
+  { name: "Rampurhat", circle: "Rampurhat", subDiv: "Rampurhat", stg: "Rampurhat STG" },
+  { name: "Margram", circle: "CI Rampurhat", subDiv: "Rampurhat", stg: "Rampurhat STG" },
+  { name: "Mayureswar", circle: "CI Rampurhat", subDiv: "Rampurhat", stg: "Sainthia STG" },
+  { name: "Murarai", circle: "CI Murarai", subDiv: "Rampurhat", stg: "Nalhati STG" },
+  { name: "Sainthia", circle: "CI (A) Suri", subDiv: "Suri Sadar", stg: "Sainthia STG" },
+  { name: "Labpur", circle: "CI Nanoor", subDiv: "Bolpur", stg: "Labpur STG" },
+  { name: "Dubrajpur", circle: "CI (B) Dubrajpur", subDiv: "Suri Sadar", stg: "Dubrajpur STG" },
+  { name: "Suri Women PS", circle: "CI (A) Suri", subDiv: "Suri Sadar", stg: "Suri Town STG" },
+  { name: "Lokepur", circle: "Suri", subDiv: "Suri Sadar", stg: "Dubrajpur STG" },
+  { name: "Chandrapur", circle: "Suri", subDiv: "Suri Sadar", stg: "Sadaipur STG" },
+  { name: "Santiniketan", circle: "CI Bolpur", subDiv: "Bolpur", stg: "Bolpur STG" },
+  { name: "Tarapith", circle: "CI Rampurhat", subDiv: "Rampurhat", stg: "Rampurhat STG" },
+  { name: "Mollarpur", circle: "CI Rampurhat", subDiv: "Rampurhat", stg: "Rampurhat STG" },
+  { name: "Bolpur Women PS", circle: "CI Bolpur", subDiv: "Bolpur", stg: "Bolpur STG" },
+  { name: "Paikar", circle: "CI Murarai", subDiv: "Rampurhat", stg: "Nalhati STG" },
+  { name: "Cyber Crime PS", circle: "Suri", subDiv: "Suri Sadar", stg: "Suri Town STG" },
+  { name: "Kirnahar", circle: "CI Nanoor", subDiv: "Bolpur", stg: "Labpur STG" },
+];
+
+const OTHER_UNITS = [
+  { name: "SP Office", circle: "—", subDiv: "Suri Sadar", stg: "—" },
+  { name: "Police Lines", circle: "—", subDiv: "Suri Sadar", stg: "—" },
+  { name: "Addl SP Bolpur", circle: "—", subDiv: "Bolpur", stg: "—" },
+  { name: "SDPO Rampurhat", circle: "—", subDiv: "Rampurhat", stg: "—" },
+  { name: "SDPO Bolpur", circle: "—", subDiv: "Bolpur", stg: "—" },
+  { name: "DSP Crime", circle: "—", subDiv: "Suri Sadar", stg: "—" },
+];
+
+const ALL_UNITS = [...POLICE_STATIONS, ...OTHER_UNITS];
+
+const AGENCIES = [
+  "ZP (Zilla Parishad)", "BDO / Panchayat", "MLA LAD Fund", "MPLADS",
+  "WBPHIDC", "PWD", "WBPDCL", "PHED", "Municipality", "NHAI",
+  "Other (specify in Remarks)",
+];
+
+const PROJECT_STATUSES = [
+  "Completed",
+  "Sanctioned but not started",
+  "Estimate prepared & awaiting sanction",
+  "Proposal under consideration",
+];
+
+const SUBDIV_COLOR = {
+  "Suri Sadar": "#1a4d8f",
+  "Bolpur": "#1a6e4a",
+  "Rampurhat": "#7b2e00",
+};
+
+const emptyProject  = () => ({ id: Date.now() + Math.random(), name: "", location: "", agency: "", status: "", year: "", remarks: "", lat: "", lng: "", photoFile: null, photoName: "", photoDriveLink: "" });
+const emptyLand     = () => ({ id: Date.now() + Math.random(), location: "", mouza: "", jlNo: "", plotNo: "", area: "", ownership: "", landUse: "", remarks: "", lat: "", lng: "" });
+const emptyProposal = () => ({ id: Date.now() + Math.random(), location: "", natureOfWork: "", justification: "", lat: "", lng: "", videoFile: null, videoName: "", videoDriveLink: "", videoError: "" });
+
+const inp = { width: "100%", boxSizing: "border-box", padding: "9px 12px", border: "1px solid #ddd", borderRadius: 6, fontSize: 13, outline: "none", fontFamily: "inherit" };
+
+function FInput({ label, value, onChange, placeholder, type, required }) {
+  type = type || "text";
+  return (
+    <div style={{ marginBottom: 13 }}>
+      <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#444", marginBottom: 4 }}>
+        {label}{required && <span style={{ color: "#c62828" }}> *</span>}
+      </label>
+      <input type={type} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} style={inp} />
+    </div>
+  );
+}
+
+function FSelect({ label, value, onChange, options, required }) {
+  return (
+    <div style={{ marginBottom: 13 }}>
+      <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#444", marginBottom: 4 }}>
+        {label}{required && <span style={{ color: "#c62828" }}> *</span>}
+      </label>
+      <select value={value} onChange={e => onChange(e.target.value)} style={{ ...inp, background: "#fff" }}>
+        <option value="">— Select —</option>
+        {options.map(o => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function FTextarea({ label, value, onChange, placeholder, rows }) {
+  rows = rows || 2;
+  return (
+    <div style={{ marginBottom: 13 }}>
+      <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#444", marginBottom: 4 }}>{label}</label>
+      <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={rows}
+        style={{ ...inp, resize: "vertical" }} />
+    </div>
+  );
+}
+
+function LatLngFields({ lat, lng, onLat, onLng }) {
+  return (
+    <React.Fragment>
+      <FInput label="Latitude" value={lat} onChange={onLat} placeholder="e.g. 23.9056" type="text" required />
+      <FInput label="Longitude" value={lng} onChange={onLng} placeholder="e.g. 87.5331" type="text" required />
+    </React.Fragment>
+  );
+}
+
+function UseMyLocationBtn({ onSet }) {
+  const [busy, setBusy] = useState(false);
+  const grab = () => {
+    if (!navigator.geolocation) return;
+    setBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      pos => { onSet(pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6)); setBusy(false); },
+      () => setBusy(false),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+  return (
+    <button type="button" onClick={grab} disabled={busy}
+      style={{ fontSize: 11, background: "#eef3fb", color: "#1a4d8f", border: "1px solid #cdd9ec", borderRadius: 6, padding: "5px 10px", cursor: "pointer", marginBottom: 13, marginTop: -6 }}>
+      {busy ? "Locating..." : "📍 Use my current location"}
+    </button>
+  );
+}
+
+function SecHeader({ letter, title, count, color }) {
+  return (
+    <div style={{ background: color, color: "#fff", borderRadius: 8, padding: "11px 18px", marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div>
+        <span style={{ background: "rgba(255,255,255,0.2)", borderRadius: 4, padding: "2px 8px", fontSize: 11, marginRight: 10 }}>{letter}</span>
+        <span style={{ fontWeight: 700, fontSize: 14 }}>{title}</span>
+      </div>
+      <span style={{ fontSize: 12, opacity: 0.85 }}>{count} entr{count === 1 ? "y" : "ies"}</span>
+    </div>
+  );
+}
+
+async function uploadFileToDrive(file, unitName, kind) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const base64 = ev.target.result.split(",")[1];
+        const safeUnit = unitName.replace(/\s+/g, "_");
+        const fileName = `${safeUnit}_${kind}_${Date.now()}_${file.name}`;
+
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "uploadVideo",
+            base64,
+            mimeType: file.type || (kind === "photo" ? "image/jpeg" : "video/mp4"),
+            fileName,
+          }),
+        });
+        const json = await res.json();
+        if (json.status === "success") resolve(json);
+        else reject(new Error(json.message));
+      } catch (err) { reject(err); }
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function App() {
+  const [step, setStep] = useState("select");
+  const [selectedPS, setSelectedPS] = useState(null);
+  const [submitterName, setSubmitterName] = useState("");
+  const [submitterDesig, setSubmitterDesig] = useState("");
+  const [submitterPhone, setSubmitterPhone] = useState("");
+  const [submitterEmail, setSubmitterEmail] = useState("");
+  const [projects, setProjects] = useState([emptyProject()]);
+  const [lands, setLands] = useState([emptyLand()]);
+  const [proposals, setProposals] = useState([emptyProposal()]);
+  const [submittedPS, setSubmittedPS] = useState([]);
+  const [submitStatus, setSubmitStatus] = useState({ id: "", error: "" });
+  const [uploadProgress, setUploadProgress] = useState("");
+  const fileRefs = useRef({});
+  const photoRefs = useRef({});
+
+  const updP  = (id, f, v) => setProjects(p => p.map(r => r.id === id ? { ...r, [f]: v } : r));
+  const updL  = (id, f, v) => setLands(l => l.map(r => r.id === id ? { ...r, [f]: v } : r));
+  const updPr = (id, f, v) => setProposals(p => p.map(r => r.id === id ? { ...r, [f]: v } : r));
+
+  const sdColor = selectedPS ? SUBDIV_COLOR[selectedPS.subDiv] : "#1a4d8f";
+
+  const checkBackend = async () => {
+    if (SCRIPT_URL === "PASTE_YOUR_WEB_APP_URL_HERE") return false;
+    try {
+      const r = await fetch(SCRIPT_URL);
+      const j = await r.json();
+      return j.status === "ok";
+    } catch (e) { return false; }
+  };
+
+  const handleVideoSelect = (propId, file) => {
+    if (!file) return;
+    if (file.size > MAX_VIDEO_BYTES) {
+      updPr(propId, "videoFile", null);
+      updPr(propId, "videoName", "");
+      updPr(propId, "videoError", `File is ${(file.size / (1024 * 1024)).toFixed(1)} MB — exceeds the ${MAX_VIDEO_MB} MB limit. Please compress or trim the video.`);
+      return;
+    }
+    updPr(propId, "videoFile", file);
+    updPr(propId, "videoName", file.name);
+    updPr(propId, "videoError", "");
+  };
+
+  const handleSubmit = async () => {
+    setStep("submitting");
+    setUploadProgress("Checking connection...");
+
+    const connected = await checkBackend();
+    if (!connected) {
+      setSubmitStatus({ id: "", error: "Cannot reach Google Sheets backend. Please check the SCRIPT_URL is correctly deployed and accessible." });
+      setStep("error");
+      return;
+    }
+
+    const updatedProjects = [...projects];
+    for (let i = 0; i < updatedProjects.length; i++) {
+      const pj = updatedProjects[i];
+      if (pj.photoFile) {
+        setUploadProgress(`Uploading photo for Project #${i + 1} ("${pj.name}")...`);
+        try {
+          const result = await uploadFileToDrive(pj.photoFile, selectedPS.name, "photo");
+          updatedProjects[i] = { ...pj, photoDriveLink: result.driveLink, photoName: result.fileName };
+        } catch (err) {
+          setUploadProgress(`⚠️ Photo upload failed for Project #${i + 1}: ${err.message}. Continuing...`);
+          await new Promise(r => setTimeout(r, 1200));
+        }
+      }
+    }
+
+    const updatedProposals = [...proposals];
+    for (let i = 0; i < updatedProposals.length; i++) {
+      const pr = updatedProposals[i];
+      if (pr.videoFile) {
+        setUploadProgress(`Uploading video for Proposal #${i + 1} ("${pr.location}")...`);
+        try {
+          const result = await uploadFileToDrive(pr.videoFile, selectedPS.name, "video");
+          updatedProposals[i] = { ...pr, videoDriveLink: result.driveLink, videoName: result.fileName };
+        } catch (err) {
+          setUploadProgress(`⚠️ Video upload failed for Proposal #${i + 1}: ${err.message}. Continuing without video...`);
+          await new Promise(r => setTimeout(r, 1200));
+        }
+      }
+    }
+
+    setUploadProgress("Saving data to Google Sheets...");
+
+    const payload = {
+      action: "submitForm",
+      data: {
+        ps: selectedPS,
+        submitter: { name: submitterName, desig: submitterDesig, phone: submitterPhone, email: submitterEmail },
+        projects: updatedProjects.filter(p => p.name.trim()),
+        lands: lands.filter(l => l.location.trim()),
+        proposals: updatedProposals.filter(p => p.location.trim()),
+      },
+    };
+
+    try {
+      const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+      const json = await res.json();
+
+      if (json.status === "success") {
+        setSubmittedPS(s => [...s, selectedPS.name]);
+        setSubmitStatus({ id: json.submissionId, error: "" });
+        setStep("submitted");
+      } else {
+        setSubmitStatus({ id: "", error: json.message });
+        setStep("error");
+      }
+    } catch (err) {
+      setSubmitStatus({ id: "", error: "Network error: " + err.message });
+      setStep("error");
+    }
+  };
+
+  const resetForm = () => {
+    setSelectedPS(null);
+    setSubmitterName(""); setSubmitterDesig(""); setSubmitterPhone(""); setSubmitterEmail("");
+    setProjects([emptyProject()]);
+    setLands([emptyLand()]);
+    setProposals([emptyProposal()]);
+    setUploadProgress("");
+    setStep("select");
+  };
+
+  const grouped = ALL_UNITS.reduce((acc, ps) => {
+    if (!acc[ps.subDiv]) acc[ps.subDiv] = [];
+    acc[ps.subDiv].push(ps);
+    return acc;
+  }, {});
+
+  if (step === "submitting") {
+    return (
+      <div style={{ fontFamily: "'Segoe UI',sans-serif", background: "#f0f2f5", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ background: "#fff", borderRadius: 16, padding: 40, maxWidth: 460, textAlign: "center", boxShadow: "0 4px 24px rgba(0,0,0,0.10)" }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>⏳</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: "#1a4d8f" }}>Submitting...</div>
+          <div style={{ fontSize: 13, color: "#555", marginTop: 12, background: "#f5f7fa", borderRadius: 8, padding: "12px 16px" }}>{uploadProgress}</div>
+          <div style={{ marginTop: 20, height: 4, background: "#e0e0e0", borderRadius: 4, overflow: "hidden" }}>
+            <div style={{ height: "100%", background: "#1a4d8f", borderRadius: 4, width: "60%" }} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "error") {
+    return (
+      <div style={{ fontFamily: "'Segoe UI',sans-serif", background: "#f0f2f5", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ background: "#fff", borderRadius: 16, padding: 40, maxWidth: 500, textAlign: "center", boxShadow: "0 4px 24px rgba(0,0,0,0.10)" }}>
+          <div style={{ fontSize: 48 }}>❌</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: "#c62828", marginTop: 12 }}>Submission Failed</div>
+          <div style={{ fontSize: 13, color: "#555", marginTop: 10, background: "#fff8f8", border: "1px solid #ffcdd2", borderRadius: 8, padding: "12px 16px", textAlign: "left" }}>
+            {submitStatus.error}
+          </div>
+          <div style={{ background: "#e8f0fe", borderRadius: 8, padding: "12px 16px", marginTop: 16, fontSize: 12, color: "#1a4d8f", textAlign: "left" }}>
+            <strong>Troubleshooting:</strong><br />
+            1. Make sure you deployed the .gs file as a Web App<br />
+            2. Set "Who has access" → Anyone<br />
+            3. Confirm the SCRIPT_URL matches your deployment<br />
+            4. Re-deploy after any code changes
+          </div>
+          <button onClick={() => setStep("form")} style={{ marginTop: 20, background: "#1a4d8f", color: "#fff", border: "none", borderRadius: 8, padding: "10px 28px", fontWeight: 700, cursor: "pointer", fontSize: 14 }}>
+            ← Go Back & Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "submitted") {
+    return (
+      <div style={{ fontFamily: "'Segoe UI',sans-serif", background: "#f0f2f5", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ background: "#fff", borderRadius: 16, padding: 40, maxWidth: 520, textAlign: "center", boxShadow: "0 4px 24px rgba(0,0,0,0.10)" }}>
+          <div style={{ fontSize: 56 }}>✅</div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: "#2e7d32", marginTop: 12 }}>Submitted Successfully</div>
+          <div style={{ fontSize: 14, color: "#555", marginTop: 8 }}>
+            <strong>{selectedPS?.name}</strong> data has been saved to Google Sheets.
+          </div>
+          <div style={{ background: "#f0fff4", border: "1px solid #a5d6a7", borderRadius: 8, padding: "12px 16px", marginTop: 16 }}>
+            <div style={{ fontSize: 11, color: "#555" }}>Submission ID</div>
+            <div style={{ fontSize: 15, fontWeight: 800, color: "#2e7d32", letterSpacing: 1 }}>{submitStatus.id}</div>
+            <div style={{ fontSize: 11, color: "#777", marginTop: 4 }}>{new Date().toLocaleString("en-IN")}</div>
+          </div>
+          <div style={{ background: "#e8f0fe", borderRadius: 8, padding: "10px 16px", marginTop: 12, fontSize: 12, color: "#1a4d8f" }}>
+            📊 Data is now visible in your Google Sheet under tabs:<br />
+            <strong>A_Projects · B_Land · C_Proposals · Submission_Log</strong>
+          </div>
+          <div style={{ display: "flex", gap: 12, marginTop: 24, justifyContent: "center" }}>
+            <button onClick={resetForm} style={{ background: "#1a4d8f", color: "#fff", border: "none", borderRadius: 8, padding: "10px 22px", fontWeight: 700, cursor: "pointer", fontSize: 14 }}>
+              Submit Another Unit
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === "select") {
+    return (
+      <div style={{ fontFamily: "'Segoe UI',sans-serif", background: "#f0f2f5", minHeight: "100vh", padding: 20 }}>
+        <div style={{ maxWidth: 860, margin: "0 auto" }}>
+
+          <div style={{ background: "#1a4d8f", borderRadius: 12, padding: "22px 28px", marginBottom: 20, color: "#fff" }}>
+            <div style={{ fontSize: 10, letterSpacing: 2, opacity: 0.75, marginBottom: 4 }}>GOVERNMENT OF WEST BENGAL — BIRBHUM DISTRICT POLICE</div>
+            <div style={{ fontSize: 21, fontWeight: 800 }}>Development Projects & Land Availability</div>
+            <div style={{ fontSize: 13, opacity: 0.85, marginTop: 4 }}>Data Collection Portal — O/o SP Birbhum, Suri | Deadline: 23 June 2026</div>
+            <div style={{ marginTop: 14, display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <div style={{ background: "rgba(255,255,255,0.15)", borderRadius: 6, padding: "5px 14px", fontSize: 12 }}>📋 {ALL_UNITS.length} Units</div>
+              <div style={{ background: "rgba(255,255,255,0.15)", borderRadius: 6, padding: "5px 14px", fontSize: 12 }}>✅ {submittedPS.length} Submitted this session</div>
+              <div style={{ background: "rgba(255,255,255,0.15)", borderRadius: 6, padding: "5px 14px", fontSize: 12 }}>⏳ {ALL_UNITS.length - submittedPS.length} Pending</div>
+            </div>
+          </div>
+
+          <div style={{ fontSize: 13, fontWeight: 600, color: "#333", marginBottom: 12 }}>Select your Police Station / Unit to fill the form:</div>
+
+          {Object.entries(grouped).map(([subDiv, psList]) => (
+            <div key={subDiv} style={{ marginBottom: 18 }}>
+              <div style={{ background: SUBDIV_COLOR[subDiv], color: "#fff", borderRadius: "8px 8px 0 0", padding: "8px 16px", fontSize: 13, fontWeight: 700, letterSpacing: 1 }}>
+                {subDiv} Sub-Division — {psList.length} Units
+              </div>
+              <div style={{ background: "#fff", borderRadius: "0 0 8px 8px", boxShadow: "0 2px 8px rgba(0,0,0,0.08)", display: "grid", gridTemplateColumns: "repeat(3,1fr)" }}>
+                {psList.map((ps, i) => {
+                  const done = submittedPS.includes(ps.name);
+                  const bdr = {};
+                  if ((i + 1) % 3 !== 0) bdr.borderRight = "1px solid #eee";
+                  if (i >= 3) bdr.borderTop = "1px solid #eee";
+                  return (
+                    <button key={ps.name} onClick={() => { setSelectedPS(ps); setStep("form"); }}
+                      style={{ background: done ? "#f0fff4" : "#fff", border: "none", ...bdr, padding: "13px 16px", textAlign: "left", cursor: "pointer" }}
+                      onMouseEnter={e => e.currentTarget.style.background = done ? "#e6f9ed" : "#f0f6ff"}
+                      onMouseLeave={e => e.currentTarget.style.background = done ? "#f0fff4" : "#fff"}>
+                      <div style={{ fontWeight: 700, fontSize: 13, color: done ? "#2e7d32" : SUBDIV_COLOR[subDiv] }}>
+                        {done ? "✓ " : ""}{ps.name}
+                      </div>
+                      <div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>
+                        {ps.stg && ps.stg !== "—" ? ps.stg : ps.circle}
+                      </div>
+                      {done && <div style={{ fontSize: 10, color: "#4caf50", marginTop: 2 }}>Submitted ✓</div>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+          <div style={{ background: "#fff", borderRadius: 8, boxShadow: "0 2px 8px rgba(0,0,0,0.08)", marginBottom: 16, padding: 16 }}>
+            <div style={{ fontWeight: 700, fontSize: 13, color: "#333", marginBottom: 10 }}>STG (Special Task Group) Mapping — Reference</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              {STG_GROUPS.map(g => (
+                <div key={g.stg} style={{ fontSize: 11, color: "#555", background: "#f8f9fa", borderRadius: 6, padding: "6px 10px" }}>
+                  <strong style={{ color: "#1a4d8f" }}>{g.stg}</strong>{g.stations.length ? `: ${g.stations.join(", ")}` : ""}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ background: "#fff8e1", border: "1px solid #ffcc02", borderRadius: 8, padding: "11px 16px", fontSize: 12, color: "#5d4037", marginTop: 4 }}>
+            ⚠️ All fields to be filled by the Officer-in-Charge. Completed projects require a photo. All entries require Latitude/Longitude. Proposal videos (max {MAX_VIDEO_MB} MB) upload automatically to Google Drive. Deadline: <strong>23 June 2026</strong>.
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const canSubmit = submitterName.trim() && submitterDesig.trim();
+
+  return (
+    <div style={{ fontFamily: "'Segoe UI',sans-serif", background: "#f0f2f5", minHeight: "100vh", paddingBottom: 48 }}>
+
+      <div style={{ background: sdColor, color: "#fff", padding: "13px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 100, boxShadow: "0 2px 8px rgba(0,0,0,0.15)" }}>
+        <div>
+          <div style={{ fontSize: 10, letterSpacing: 2, opacity: 0.75 }}>BIRBHUM DISTRICT POLICE — SP OFFICE, SURI</div>
+          <div style={{ fontSize: 15, fontWeight: 800 }}>
+            {selectedPS?.name}
+            <span style={{ fontSize: 11, fontWeight: 400, opacity: 0.8, marginLeft: 10 }}>
+              | {selectedPS?.subDiv}{selectedPS?.stg && selectedPS.stg !== "—" ? ` | ${selectedPS.stg}` : ""}
+            </span>
+          </div>
+        </div>
+        <button onClick={resetForm} style={{ background: "rgba(255,255,255,0.2)", color: "#fff", border: "1px solid rgba(255,255,255,0.4)", borderRadius: 6, padding: "6px 14px", cursor: "pointer", fontSize: 12 }}>
+          ← Change Unit
+        </button>
+      </div>
+
+      <div style={{ maxWidth: 840, margin: "22px auto", padding: "0 14px" }}>
+
+        <div style={{ background: "#e8f5e9", border: "1px solid #a5d6a7", borderRadius: 8, padding: "10px 16px", marginBottom: 16, fontSize: 12, color: "#2e7d32" }}>
+          ✅ <strong>Connected to Google Sheets.</strong> On submit, data saves to <strong>A_Projects, B_Land, C_Proposals</strong> sheets. Photos & videos go to <strong>Google Drive</strong> with shareable links.
+        </div>
+
+        <div style={{ background: "#fff", borderRadius: 10, padding: 20, marginBottom: 18, boxShadow: "0 2px 8px rgba(0,0,0,0.07)" }}>
+          <div style={{ fontWeight: 700, fontSize: 14, color: "#333", marginBottom: 14, paddingBottom: 8, borderBottom: "2px solid #f0f0f0" }}>👤 Officer Details</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <FInput label="Name of Officer" value={submitterName} onChange={setSubmitterName} placeholder="e.g. Inspector Debasish Ghosh" required />
+            <FInput label="Designation" value={submitterDesig} onChange={setSubmitterDesig} placeholder="OC / SI / Inspector" required />
+            <FInput label="Phone Number" value={submitterPhone} onChange={setSubmitterPhone} placeholder="9147XXXXXX" type="tel" />
+            <FInput label="Email ID" value={submitterEmail} onChange={setSubmitterEmail} placeholder="official email" type="email" />
+          </div>
+        </div>
+
+        <div style={{ background: "#fff", borderRadius: 10, padding: 20, marginBottom: 18, boxShadow: "0 2px 8px rgba(0,0,0,0.07)" }}>
+          <SecHeader letter="A" title="Development Projects — Last 10 Years" count={projects.length} color={sdColor} />
+          {projects.map((proj, idx) => (
+            <div key={proj.id} style={{ border: "1px solid #e8e8e8", borderRadius: 8, padding: 14, marginBottom: 12, background: "#fafafa" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: sdColor }}>Project #{idx + 1}</div>
+                {projects.length > 1 && (
+                  <button onClick={() => setProjects(p => p.filter(r => r.id !== proj.id))} style={{ background: "#ffebee", color: "#c62828", border: "none", borderRadius: 4, padding: "2px 10px", cursor: "pointer", fontSize: 11 }}>Remove</button>
+                )}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <FInput label="Project Name" value={proj.name} onChange={v => updP(proj.id, "name", v)} placeholder="e.g. Construction of Community Hall" required />
+                <FInput label="Location (Village/Ward/Mouza)" value={proj.location} onChange={v => updP(proj.id, "location", v)} placeholder="e.g. Suri Ward No. 5" />
+                <FSelect label="Implementing / Sponsoring Agency" value={proj.agency} onChange={v => updP(proj.id, "agency", v)} options={AGENCIES} required />
+                <FSelect label="Status" value={proj.status} onChange={v => updP(proj.id, "status", v)} options={PROJECT_STATUSES} required />
+                <FInput label="Year of Completion / Sanction" value={proj.year} onChange={v => updP(proj.id, "year", v)} placeholder="e.g. 2023" />
+                <FInput label="Remarks" value={proj.remarks} onChange={v => updP(proj.id, "remarks", v)} placeholder="Present stage, authority concerned..." />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <LatLngFields lat={proj.lat} lng={proj.lng} onLat={v => updP(proj.id, "lat", v)} onLng={v => updP(proj.id, "lng", v)} />
+              </div>
+              <UseMyLocationBtn onSet={(lat, lng) => { updP(proj.id, "lat", lat); updP(proj.id, "lng", lng); }} />
+
+              {proj.status === "Completed" && (
+                <div style={{ marginTop: 4 }}>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#444", marginBottom: 6 }}>
+                    📷 Upload Photo of Completed Project <span style={{ color: "#c62828" }}>*</span>
+                  </label>
+                  <div
+                    onClick={() => photoRefs.current[proj.id]?.click()}
+                    style={{ border: "2px dashed #ccc", borderRadius: 8, padding: 14, textAlign: "center", cursor: "pointer", background: proj.photoName ? "#f0fff4" : "#fafafa" }}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = sdColor}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = "#ccc"}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: "none" }}
+                      ref={el => (photoRefs.current[proj.id] = el)}
+                      onChange={e => {
+                        const f = e.target.files[0];
+                        if (f) { updP(proj.id, "photoFile", f); updP(proj.id, "photoName", f.name); }
+                      }}
+                    />
+                    {proj.photoName ? (
+                      <div>
+                        <div style={{ color: "#2e7d32", fontSize: 13, fontWeight: 600 }}>✅ {proj.photoName}</div>
+                        <div style={{ fontSize: 11, color: "#777", marginTop: 4 }}>Will upload to Google Drive on submit. Click to change.</div>
+                      </div>
+                    ) : (
+                      <div>
+                        <div style={{ fontSize: 22, marginBottom: 4 }}>📷</div>
+                        <div style={{ color: "#666", fontSize: 13 }}>Click to select photo</div>
+                        <div style={{ color: "#aaa", fontSize: 11, marginTop: 4 }}>JPG or PNG of the completed project</div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+          <button onClick={() => setProjects(p => [...p, emptyProject()])} style={{ background: sdColor, color: "#fff", border: "none", borderRadius: 6, padding: "9px 0", fontWeight: 700, cursor: "pointer", fontSize: 13, width: "100%" }}>
+            + Add Another Project
+          </button>
+          <div style={{ marginTop: 12, background: "#f8f9fa", borderRadius: 6, padding: "10px 14px", fontSize: 11, color: "#555" }}>
+            <strong>Status codes:</strong> Completed · Sanctioned but not started · Estimate prepared & awaiting sanction · Proposal under consideration. Photo required only when status is <strong>Completed</strong>.
+          </div>
+        </div>
+
+        <div style={{ background: "#fff", borderRadius: 10, padding: 20, marginBottom: 18, boxShadow: "0 2px 8px rgba(0,0,0,0.07)" }}>
+          <SecHeader letter="B" title="Government / Public Land Available" count={lands.length} color="#1a6e4a" />
+          {lands.map((land, idx) => (
+            <div key={land.id} style={{ border: "1px solid #e8e8e8", borderRadius: 8, padding: 14, marginBottom: 12, background: "#fafafa" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#1a6e4a" }}>Land Record #{idx + 1}</div>
+                {lands.length > 1 && (
+                  <button onClick={() => setLands(l => l.filter(r => r.id !== land.id))} style={{ background: "#ffebee", color: "#c62828", border: "none", borderRadius: 4, padding: "2px 10px", cursor: "pointer", fontSize: 11 }}>Remove</button>
+                )}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <FInput label="Location" value={land.location} onChange={v => updL(land.id, "location", v)} placeholder="Village / Ward" required />
+                <FInput label="Mouza" value={land.mouza} onChange={v => updL(land.id, "mouza", v)} placeholder="Mouza name" />
+                <FInput label="JL No." value={land.jlNo} onChange={v => updL(land.id, "jlNo", v)} placeholder="Jurisdiction List No." />
+                <FInput label="Plot No." value={land.plotNo} onChange={v => updL(land.id, "plotNo", v)} placeholder="DAG / Plot number" />
+                <FInput label="Area Available" value={land.area} onChange={v => updL(land.id, "area", v)} placeholder="e.g. 0.5 Acre / 200 Decimal" />
+                <FInput label="Ownership / Department" value={land.ownership} onChange={v => updL(land.id, "ownership", v)} placeholder="e.g. Revenue, Forest, PWD" />
+                <FInput label="Present Land Use" value={land.landUse} onChange={v => updL(land.id, "landUse", v)} placeholder="e.g. Vacant / Agricultural" />
+                <FInput label="Remarks" value={land.remarks} onChange={v => updL(land.id, "remarks", v)} placeholder="Suitability / constraints" />
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <LatLngFields lat={land.lat} lng={land.lng} onLat={v => updL(land.id, "lat", v)} onLng={v => updL(land.id, "lng", v)} />
+              </div>
+              <UseMyLocationBtn onSet={(lat, lng) => { updL(land.id, "lat", lat); updL(land.id, "lng", lng); }} />
+            </div>
+          ))}
+          <button onClick={() => setLands(l => [...l, emptyLand()])} style={{ background: "#1a6e4a", color: "#fff", border: "none", borderRadius: 6, padding: "9px 0", fontWeight: 700, cursor: "pointer", fontSize: 13, width: "100%" }}>
+            + Add Another Land Record
+          </button>
+        </div>
+
+        <div style={{ background: "#fff", borderRadius: 10, padding: 20, marginBottom: 22, boxShadow: "0 2px 8px rgba(0,0,0,0.07)" }}>
+          <SecHeader letter="C" title="New Development Project Proposals" count={proposals.length} color="#7b2e00" />
+          <div style={{ fontSize: 12, color: "#777", marginBottom: 14 }}>
+            For each proposal, upload a short site video (MP4/MOV, max {MAX_VIDEO_MB} MB). It will be saved to Google Drive automatically and linked in the sheet.
+          </div>
+          {proposals.map((prop, idx) => (
+            <div key={prop.id} style={{ border: "1px solid #e8e8e8", borderRadius: 8, padding: 14, marginBottom: 14, background: "#fafafa" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#7b2e00" }}>Proposal #{idx + 1}</div>
+                {proposals.length > 1 && (
+                  <button onClick={() => setProposals(p => p.filter(r => r.id !== prop.id))} style={{ background: "#ffebee", color: "#c62828", border: "none", borderRadius: 4, padding: "2px 10px", cursor: "pointer", fontSize: 11 }}>Remove</button>
+                )}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <FInput label="Location" value={prop.location} onChange={v => updPr(prop.id, "location", v)} placeholder="Village / Ward / Area" required />
+                <FInput label="Nature of Work" value={prop.natureOfWork} onChange={v => updPr(prop.id, "natureOfWork", v)} placeholder="e.g. Road, Drainage, Community Hall" />
+              </div>
+              <FTextarea label="Justification" value={prop.justification} onChange={v => updPr(prop.id, "justification", v)} placeholder="Present condition, beneficiary population, urgency..." rows={3} />
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <LatLngFields lat={prop.lat} lng={prop.lng} onLat={v => updPr(prop.id, "lat", v)} onLng={v => updPr(prop.id, "lng", v)} />
+              </div>
+              <UseMyLocationBtn onSet={(lat, lng) => { updPr(prop.id, "lat", lat); updPr(prop.id, "lng", lng); }} />
+
+              <div style={{ marginTop: 6 }}>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#444", marginBottom: 6 }}>
+                  📹 Upload Short Site Video (MP4 / MOV — max {MAX_VIDEO_MB} MB, saves to Google Drive)
+                </label>
+                <div
+                  onClick={() => fileRefs.current[prop.id]?.click()}
+                  style={{ border: prop.videoError ? "2px dashed #e57373" : "2px dashed #ccc", borderRadius: 8, padding: 14, textAlign: "center", cursor: "pointer", background: prop.videoName ? "#f0fff4" : (prop.videoError ? "#fff5f5" : "#fafafa"), transition: "border-color 0.2s" }}
+                  onMouseEnter={e => e.currentTarget.style.borderColor = "#1a4d8f"}
+                  onMouseLeave={e => e.currentTarget.style.borderColor = prop.videoError ? "#e57373" : "#ccc"}
+                >
+                  <input
+                    type="file"
+                    accept="video/mp4,video/quicktime,video/*"
+                    style={{ display: "none" }}
+                    ref={el => (fileRefs.current[prop.id] = el)}
+                    onChange={e => handleVideoSelect(prop.id, e.target.files[0])}
+                  />
+                  {prop.videoName ? (
+                    <div>
+                      <div style={{ color: "#2e7d32", fontSize: 13, fontWeight: 600 }}>✅ {prop.videoName}</div>
+                      <div style={{ fontSize: 11, color: "#777", marginTop: 4 }}>Will upload to Google Drive on submit. Click to change.</div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div style={{ fontSize: 22, marginBottom: 4 }}>📹</div>
+                      <div style={{ color: "#666", fontSize: 13 }}>Click to select video file</div>
+                      <div style={{ color: "#aaa", fontSize: 11, marginTop: 4 }}>MP4 or MOV, up to {MAX_VIDEO_MB} MB</div>
+                    </div>
+                  )}
+                </div>
+                {prop.videoError && (
+                  <div style={{ fontSize: 11, color: "#c62828", marginTop: 6 }}>⚠️ {prop.videoError}</div>
+                )}
+              </div>
+            </div>
+          ))}
+          <button onClick={() => setProposals(p => [...p, emptyProposal()])} style={{ background: "#7b2e00", color: "#fff", border: "none", borderRadius: 6, padding: "9px 0", fontWeight: 700, cursor: "pointer", fontSize: 13, width: "100%" }}>
+            + Add Another Proposal
+          </button>
+        </div>
+
+        <div style={{ background: "#fff", borderRadius: 10, padding: 20, boxShadow: "0 2px 8px rgba(0,0,0,0.07)", textAlign: "center" }}>
+          <div style={{ fontSize: 12, color: "#777", marginBottom: 16 }}>
+            On submit: all project/land data → <strong>Google Sheets</strong> · Photos & videos → <strong>Google Drive</strong> with Drive links saved in the sheet.
+          </div>
+          <button
+            onClick={handleSubmit}
+            disabled={!canSubmit}
+            style={{ background: canSubmit ? sdColor : "#ccc", color: "#fff", border: "none", borderRadius: 8, padding: "14px 48px", fontWeight: 800, fontSize: 16, cursor: canSubmit ? "pointer" : "not-allowed", letterSpacing: 1 }}
+          >
+            SUBMIT — {selectedPS?.name}
+          </button>
+          {!canSubmit && <div style={{ fontSize: 11, color: "#c62828", marginTop: 8 }}>Fill Officer Name and Designation before submitting.</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
